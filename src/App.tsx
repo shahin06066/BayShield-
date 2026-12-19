@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -61,9 +61,43 @@ function Brand({ light = false }: { light?: boolean }) {
   );
 }
 
+function ScrollProgress() {
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const el = barRef.current;
+      if (!el) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      el.style.transform = `scaleX(${progress})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+  return <div className="scroll-progress" aria-hidden="true"><div ref={barRef} className="scroll-progress-bar" /></div>;
+}
+
 function Header({ page, hash }: { page: Page; hash: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => setMenuOpen(false), [hash]);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const links = [
     { label: 'Home', href: '#home', active: page === 'home' && hash !== '#home-areas' },
@@ -75,13 +109,14 @@ function Header({ page, hash }: { page: Page; hash: string }) {
 
   return (
     <header className="site-header">
+      <ScrollProgress />
       <div className="top-bar">
         <div className="wrap top-bar-inner">
           <div><MapPin size={13} strokeWidth={2.2} /> <span>PROUDLY SERVING TAMPA, FL & SURROUNDING COMMUNITIES</span></div>
           <div className="top-bar-right"><span className="top-dot" /> LOCAL CARE. LASTING PEACE OF MIND.</div>
         </div>
       </div>
-      <div className="nav-shell">
+      <div className={`nav-shell ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="wrap nav-inner">
           <Brand />
           <nav className="desktop-nav" aria-label="Main navigation">
@@ -384,8 +419,13 @@ function FaqSection() {
         <div className="faq-list">
           {faqs.map((faq, index) => (
             <div className={`faq-item ${open === index ? 'is-open' : ''}`} key={faq.question}>
-              <button aria-expanded={open === index} onClick={() => setOpen(open === index ? null : index)}><span>{faq.question}</span><span className="faq-toggle">{open === index ? <Minus size={17} /> : <Plus size={17} />}</span></button>
-              {open === index && <p>{faq.answer}</p>}
+              <button aria-expanded={open === index} onClick={() => setOpen(open === index ? null : index)}>
+                <span>{faq.question}</span>
+                <span className="faq-toggle">{open === index ? <Minus size={17} /> : <Plus size={17} />}</span>
+              </button>
+              <div className="faq-answer" aria-hidden={open !== index}>
+                <div><p>{faq.answer}</p></div>
+              </div>
             </div>
           ))}
         </div>
@@ -723,6 +763,7 @@ function MobileStickyBar() {
 
 export default function App() {
   const [hash, setHash] = useState(() => window.location.hash || '#home');
+  const mainRef = useRef<HTMLElement>(null);
   const page = getPage(hash);
 
   useEffect(() => {
@@ -744,10 +785,99 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [hash]);
 
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return;
+
+    const selector = [
+      '.trust-item',
+      '.section-heading',
+      '.service-card',
+      '.service-bottom-note',
+      '.about-image-wrap',
+      '.about-copy',
+      '.process-heading',
+      '.process-step',
+      '.area-copy',
+      '.area-image',
+      '.faq-grid > div:first-child',
+      '.faq-item',
+      '.bottom-cta',
+      '.detail-image',
+      '.detail-copy',
+      '.additional-card',
+      '.story-copy',
+      '.story-image',
+      '.values-heading',
+      '.value-card',
+      '.apart-card',
+      '.stats-heading',
+      '.stat-card',
+      '.contact-location-card',
+      '.contact-reassurance',
+    ].join(', ');
+
+    const targets = Array.from(root.querySelectorAll<HTMLElement>(selector));
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      targets.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+
+    // Apply subtle stagger index among sibling cards inside the same container
+    const staggerParents = new Map<Element, number>();
+    targets.forEach((el) => {
+      el.classList.add('reveal');
+      const parent = el.parentElement;
+      if (parent && (
+        el.matches('.service-card, .trust-item, .process-step, .value-card, .apart-card, .stat-card, .faq-item, .additional-card')
+      )) {
+        const idx = staggerParents.get(parent) ?? 0;
+        staggerParents.set(parent, idx + 1);
+        el.style.setProperty('--reveal-delay', `${Math.min(idx * 75, 320)}ms`);
+      }
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+
+    targets.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.96) {
+        el.classList.add('is-visible');
+      } else {
+        observer.observe(el);
+      }
+    });
+
+    // Safety fallback so nothing ever stays hidden on ultra-short viewports or fast jumps
+    const fallback = window.setTimeout(() => {
+      targets.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 60) el.classList.add('is-visible');
+      });
+    }, 550);
+
+    return () => {
+      window.clearTimeout(fallback);
+      observer.disconnect();
+    };
+  }, [page]);
+
   return (
     <>
       <Header page={page} hash={hash} />
-      <main>{page === 'home' ? <HomePage /> : page === 'services' ? <ServicesPage /> : page === 'about' ? <AboutPage /> : <ContactPage />}</main>
+      <main ref={mainRef} key={page} className="page-enter">{page === 'home' ? <HomePage /> : page === 'services' ? <ServicesPage /> : page === 'about' ? <AboutPage /> : <ContactPage />}</main>
       <Footer />
       <MobileStickyBar />
     </>

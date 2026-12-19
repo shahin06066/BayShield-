@@ -2,12 +2,17 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
+  BadgeCheck,
   Bug,
   CalendarCheck,
+  Camera,
   Check,
   ChevronDown,
   CircleCheck,
   ClipboardCheck,
+  Clock,
+  ExternalLink,
+  FileCheck2,
   HeartHandshake,
   LockKeyhole,
   Mail,
@@ -19,16 +24,18 @@ import {
   Phone,
   Plus,
   Rat,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Trees,
   UserRound,
   X,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 
-const PHONE_DISPLAY = '(813) 555-0142';
-const PHONE_LINK = 'tel:+18135550142';
+const PHONE_DISPLAY = '(813) 555-0174';
+const PHONE_LINK = 'tel:+18135550174';
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
 
 type Page = 'home' | 'services' | 'about' | 'contact';
@@ -249,11 +256,11 @@ function TrustStrip() {
   );
 }
 
-const services: { number: string; Icon: LucideIcon; title: string; description: string; href: string }[] = [
-  { number: '01', Icon: Bug, title: 'Home Pest Control', description: 'From ants to roaches, we help keep everyday pests out of your space.', href: '#services-pest' },
-  { number: '02', Icon: PawPrint, title: 'Wildlife Removal', description: 'A thoughtful approach to unwanted wildlife in and around your home.', href: '#services-wildlife' },
-  { number: '03', Icon: Rat, title: 'Rodent Control', description: 'Get to the root of rodent problems and help keep them from coming back.', href: '#services-rodents' },
-  { number: '04', Icon: Trees, title: 'Mosquito Control', description: 'Enjoy more of the Florida outdoors with fewer uninvited guests.', href: '#services-mosquitoes' },
+const services: { number: string; Icon: LucideIcon; title: string; description: string; tags: string[]; href: string }[] = [
+  { number: '01', Icon: Bug, title: 'Home Pest Control', description: 'From ants to roaches, we help keep everyday pests out of your space.', tags: ['Ants & Roaches', 'Spiders', 'Perimeter Care'], href: '#services-pest' },
+  { number: '02', Icon: PawPrint, title: 'Wildlife Removal', description: 'A thoughtful approach to unwanted wildlife in and around your home.', tags: ['Attics & Roofs', 'Raccoons', 'Exclusion'], href: '#services-wildlife' },
+  { number: '03', Icon: Rat, title: 'Rodent Control', description: 'Get to the root of rodent problems and help keep them from coming back.', tags: ['Mice & Rats', 'Entry Sealing', 'Prevention'], href: '#services-rodents' },
+  { number: '04', Icon: Trees, title: 'Mosquito Control', description: 'Enjoy more of the Florida outdoors with fewer uninvited guests.', tags: ['Yard Barrier', 'Breeding Sites', 'Seasonal'], href: '#services-mosquitoes' },
 ];
 
 function SectionLabel({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
@@ -269,15 +276,26 @@ function ServicesOverview() {
           <div className="section-heading-aside"><p>From the little bugs to the bigger uninvited guests, we’re here to help protect your home.</p><a href="#services" className="text-link">Explore all services <ArrowUpRight size={17} /></a></div>
         </div>
         <div className="service-grid">
-          {services.map(({ number, Icon, title, description, href }) => (
+          {services.map(({ number, Icon, title, description, tags, href }) => (
             <a className="service-card" href={href} key={title}>
-              <div className="service-card-top"><span className="service-icon"><Icon size={27} strokeWidth={1.55} /></span><span className="service-number">{number} / 04</span></div>
-              <h3>{title}</h3><p>{description}</p>
-              <div className="service-card-link">Learn more <span><ArrowUpRight size={16} /></span></div>
+              <div className="service-card-top">
+                <span className="service-icon"><Icon size={26} strokeWidth={1.75} /></span>
+                <span className="service-number">{number} / 04</span>
+              </div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+              <div className="service-tags" aria-label={`${title} highlights`}>
+                {tags.map((tag) => <span key={tag}>{tag}</span>)}
+              </div>
+              <div className="service-card-link"><span>Learn more</span><span className="service-arrow"><ArrowUpRight size={15} strokeWidth={2.2} /></span></div>
             </a>
           ))}
         </div>
-        <p className="service-bottom-note">Not quite sure what you’re dealing with? <a href="#contact">We’re happy to help <ArrowRight size={14} /></a></p>
+        <div className="service-bottom-note">
+          <span className="service-note-icon"><MessageCircle size={15} /></span>
+          <span>Not quite sure what you’re dealing with?</span>
+          <a href="#contact">We’re happy to help <ArrowRight size={14} /></a>
+        </div>
       </div>
     </section>
   );
@@ -317,7 +335,16 @@ function Process() {
       <div className="wrap">
         <div className="process-heading"><div><SectionLabel light>SIMPLE AS CAN BE</SectionLabel><h2>Peace of mind in three easy steps.</h2></div><a href="#contact" className="process-heading-link">Let’s get started <ArrowUpRight size={17} /></a></div>
         <div className="process-grid">
-          {steps.map((step) => <div className="process-step" key={step.n}><div className="step-num">{step.n}</div><h3>{step.title}</h3><p>{step.text}</p></div>)}
+          {steps.map((step) => (
+            <div className="process-step" key={step.n}>
+              <div className="process-step-top">
+                <div className="step-num">{step.n}</div>
+                <span className="step-kicker">STEP {step.n}</span>
+              </div>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -367,13 +394,30 @@ function FaqSection() {
   );
 }
 
-function BottomCTA() {
+function BottomCTA({
+  kicker = 'LET’S TAKE CARE OF IT, TOGETHER',
+  heading = 'Let’s make your home yours again.',
+  subtext = 'Start with a free, no-obligation inspection.',
+  buttonLabel = 'Get My Free Inspection',
+  secondaryPhone = false,
+}: {
+  kicker?: string;
+  heading?: string;
+  subtext?: string;
+  buttonLabel?: string;
+  secondaryPhone?: boolean;
+}) {
   return (
     <section className="bottom-cta-section">
       <div className="wrap bottom-cta">
         <div className="cta-mark"><ShieldCheck size={31} /></div>
-        <div className="cta-copy"><span>LET’S TAKE CARE OF IT, TOGETHER</span><h2>Let’s make your home yours again.</h2><p>Start with a free, no-obligation inspection.</p></div>
-        <a href="#contact-form" className="button button--lime">Get My Free Inspection <ArrowRight size={17} /></a>
+        <div className="cta-copy"><span>{kicker}</span><h2>{heading}</h2><p>{subtext}</p></div>
+        <div className="cta-actions">
+          <a href="#contact-form" className="button button--lime">{buttonLabel} <ArrowRight size={17} /></a>
+          {secondaryPhone && (
+            <a href={PHONE_LINK} className="button button--outline-light"><Phone size={16} /> Call {PHONE_DISPLAY}</a>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -383,11 +427,29 @@ function HomePage() {
   return <><Hero /><TrustStrip /><ServicesOverview /><AboutPreview /><Process /><AreaSection /><FaqSection /><BottomCTA /></>;
 }
 
-function PageHero({ id, label, title, accent, description, image, alt }: { id: string; label: string; title: string; accent: string; description: string; image: string; alt: string }) {
+function PageHero({
+  id,
+  label,
+  title,
+  accent,
+  description,
+  image,
+  alt,
+  buttonLabel = 'Get a Free Inspection',
+}: {
+  id: string;
+  label: string;
+  title: string;
+  accent: string;
+  description: string;
+  image: string;
+  alt: string;
+  buttonLabel?: string;
+}) {
   return (
     <section className="page-hero" id={id}>
       <div className="wrap page-hero-grid">
-        <div className="page-hero-copy"><SectionLabel>{label}</SectionLabel><h1>{title} <em>{accent}</em></h1><p>{description}</p><a href="#contact-form" className="button button--dark">Get a Free Inspection <ArrowRight size={17} /></a></div>
+        <div className="page-hero-copy"><SectionLabel>{label}</SectionLabel><h1>{title} <em>{accent}</em></h1><p>{description}</p><a href="#contact-form" className="button button--dark">{buttonLabel} <ArrowRight size={17} /></a></div>
         <div className="page-hero-image"><img src={image} alt={alt} /><div className="page-image-tag"><ShieldCheck size={20} /> PROUDLY SERVING TAMPA BAY</div></div>
       </div>
     </section>
@@ -417,27 +479,222 @@ function ServicesPage() {
 }
 
 function AboutPage() {
-  const values = [
-    { Icon: HeartHandshake, title: 'People first, always.', text: 'Good service starts with listening, showing care, and treating your home with respect.' },
-    { Icon: ShieldCheck, title: 'Solutions that make sense.', text: 'Every home is different. We focus on the problem in front of us and explain the next steps clearly.' },
-    { Icon: MapPin, title: 'Right here with you.', text: 'We’re proud to serve Tampa Bay and the neighbors who make this place feel like home.' },
+  const values: { Icon: LucideIcon; number: string; title: string; text: string }[] = [
+    {
+      Icon: Camera,
+      number: '01',
+      title: 'Honest, Photo-Backed Inspections',
+      text: 'We show you exact entry points and pest activity areas before recommending a single treatment or plan.',
+    },
+    {
+      Icon: HeartHandshake,
+      number: '02',
+      title: 'Family & Pet Safety First',
+      text: 'Every product we apply uses modern, targeted, low-odor methods designed to stay safe for children and indoor pets.',
+    },
+    {
+      Icon: BadgeCheck,
+      number: '03',
+      title: 'State-Certified Specialists',
+      text: 'Every technician is background-checked, Florida-licensed, and trained in local pest biology and exclusion techniques.',
+    },
+    {
+      Icon: FileCheck2,
+      number: '04',
+      title: 'No Hidden Fees or Surprise Contracts',
+      text: 'You get clear, upfront pricing and honest recommendations tailored to your home.',
+    },
   ];
+
+  const differentiators: { Icon: LucideIcon; title: string; text: string }[] = [
+    {
+      Icon: MapPin,
+      title: 'Local Tampa Bay Knowledge',
+      text: 'We understand Florida’s climate, soil conditions, and seasonal pest spikes better than national call-center chains.',
+    },
+    {
+      Icon: RefreshCw,
+      title: 'Free Re-Treatments Between Visits',
+      text: 'If pests return between your scheduled Shield365 visits, we come back to re-treat at zero extra charge.',
+    },
+    {
+      Icon: Zap,
+      title: 'Same-Day Dispatch',
+      text: 'Fast response times across Tampa, St. Petersburg, Clearwater, Brandon, Riverview, and Wesley Chapel.',
+    },
+  ];
+
+  const stats = [
+    { value: '14+ Years', label: 'serving Tampa Bay homeowners' },
+    { value: '410+', label: 'Google Reviews' },
+    { value: 'Same-Day', label: 'Emergency & Inspection Dispatch' },
+    { value: '100%', label: 'Pest-Free Satisfaction Guarantee' },
+  ];
+
   return (
     <>
-      <PageHero id="about" label="MEET BAYSHIELD" title="Local care for the place" accent="you call home." description="We believe protecting your home should feel simple, personal, and reassuring. That’s the BayShield way." image={assetUrl('images/neighborhood-service.webp')} alt="A home service professional speaking with a homeowner" />
-      <section className="section values-section"><div className="wrap"><div className="values-heading"><SectionLabel>GOOD PEOPLE. GOOD SERVICE.</SectionLabel><h2>We’re your neighbors,<br /><em>and we’re here to help.</em></h2><p>Home is where the good stuff happens. We’re here to help keep the unwanted stuff out, with pest and wildlife solutions built around you.</p></div><div className="values-grid">{values.map(({ Icon, title, text }) => <div className="value-card" key={title}><span className="service-icon"><Icon size={27} /></span><h3>{title}</h3><p>{text}</p></div>)}</div></div></section>
-      <Process />
-      <AreaSection />
-      <BottomCTA />
+      <PageHero
+        id="about"
+        label="ABOUT BAYSHIELD"
+        title="Tampa Bay’s Trusted"
+        accent="Local Pest Control Team"
+        description="Family-owned, state-certified, and dedicated to keeping Florida homes healthy, comfortable, and pest-free without harsh chemicals."
+        image={assetUrl('images/neighborhood-service.webp')}
+        alt="A BayShield pest control specialist speaking with a Tampa homeowner"
+        buttonLabel="Book a Free Inspection"
+      />
+
+      <section className="section story-section">
+        <div className="wrap story-grid">
+          <div className="story-copy">
+            <SectionLabel>OUR STORY</SectionLabel>
+            <h2>Built on Integrity &amp; <em>Safer Solutions</em></h2>
+            <p>
+              Founded in Tampa, FL, BayShield Pest Control started with a simple mission: deliver effective, long-lasting pest, termite, and rodent protection without harsh chemical smells, pushy sales tactics, or locked-in surprise contracts. Living in Central Florida means dealing with year-round humidity, ants, palmetto bugs, and termites—we built a local team that knows how to stop them at the source while treating every home with the same care we give our own.
+            </p>
+            <div className="story-meta">
+              <span><ShieldCheck size={16} /> Family-Owned in Tampa, FL</span>
+              <span><BadgeCheck size={16} /> Florida State-Certified</span>
+            </div>
+          </div>
+          <div className="story-image">
+            <img src={assetUrl('images/florida-home.jpg')} alt="A Florida home surrounded by palms in Tampa Bay" loading="lazy" />
+            <div className="story-image-badge">
+              <MapPin size={18} />
+              <div><strong>Founded in Tampa, FL</strong><small>Serving Central Florida neighbors</small></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section values-section values-section--tint">
+        <div className="wrap">
+          <div className="values-heading">
+            <SectionLabel>CORE VALUES</SectionLabel>
+            <h2>What guides every <em>home we protect.</em></h2>
+          </div>
+          <div className="values-grid values-grid--two">
+            {values.map(({ Icon, number, title, text }) => (
+              <div className="value-card" key={title}>
+                <div className="value-card-top">
+                  <span className="service-icon"><Icon size={25} strokeWidth={1.75} /></span>
+                  <span className="service-number">{number}</span>
+                </div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section apart-section">
+        <div className="wrap">
+          <div className="values-heading">
+            <SectionLabel>WHY HOMEOWNERS CHOOSE US</SectionLabel>
+            <h2>What Sets <em>BayShield Apart</em></h2>
+          </div>
+          <div className="apart-grid">
+            {differentiators.map(({ Icon, title, text }) => (
+              <div className="apart-card" key={title}>
+                <span className="service-icon"><Icon size={25} strokeWidth={1.75} /></span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="stats-section" aria-label="By the Numbers">
+        <div className="wrap">
+          <div className="stats-heading">
+            <SectionLabel light>BY THE NUMBERS</SectionLabel>
+            <h2>Proven local care you can count on.</h2>
+          </div>
+          <div className="stats-grid">
+            {stats.map((stat) => (
+              <div className="stat-card" key={stat.label}>
+                <strong>{stat.value}</strong>
+                <span>{stat.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="about-cta-spacer">
+        <BottomCTA
+          kicker="EXPERIENCE THE DIFFERENCE"
+          heading="Experience the BayShield Difference"
+          subtext="Ready for dependable, worry-free pest protection from a local team that puts your family first?"
+          buttonLabel="Schedule Free Inspection"
+          secondaryPhone
+        />
+      </div>
     </>
   );
 }
+
+const SERVICE_AREAS = ['Tampa', 'St. Petersburg', 'Clearwater', 'Brandon', 'Riverview', 'Wesley Chapel'];
 
 function ContactPage() {
   return (
     <section className="contact-page" id="contact">
       <div className="wrap contact-grid">
-        <div className="contact-copy"><SectionLabel>WE’RE HERE TO HELP</SectionLabel><h1>Let’s get your home <em>back to yours.</em></h1><p>Tell us a little about what’s going on. Whether it’s pests or wildlife, we’ll help you figure out what comes next.</p><div className="contact-info-card"><span className="contact-info-icon"><Phone size={20} /></span><div><small>GIVE US A CALL · DEMO NUMBER</small><a href={PHONE_LINK}>{PHONE_DISPLAY}</a><span>We’re happy to talk through your questions.</span></div></div><div className="contact-info-card"><span className="contact-info-icon"><MapPin size={20} /></span><div><small>OUR SERVICE AREA</small><strong>Tampa, Florida</strong><span>And surrounding communities</span></div></div><div className="contact-reassurance"><ShieldCheck size={21} /><span><strong>Start with a free inspection.</strong><br />No pressure and no obligation.</span></div></div>
+        <div className="contact-copy">
+          <SectionLabel>WE’RE HERE TO HELP</SectionLabel>
+          <h1>Let’s get your home <em>back to yours.</em></h1>
+          <p>Tell us a little about what’s going on. Whether it’s pests or wildlife, we’ll help you figure out what comes next.</p>
+          <div className="contact-info-card">
+            <span className="contact-info-icon"><Phone size={20} /></span>
+            <div>
+              <small>GIVE US A CALL · DEMO NUMBER</small>
+              <a href={PHONE_LINK}>{PHONE_DISPLAY}</a>
+              <span>We’re happy to talk through your questions.</span>
+            </div>
+          </div>
+          <div className="contact-info-card">
+            <span className="contact-info-icon"><MapPin size={20} /></span>
+            <div>
+              <small>OUR SERVICE AREA</small>
+              <strong>Tampa, Florida</strong>
+              <span>And surrounding communities</span>
+            </div>
+          </div>
+
+          <div className="contact-location-card">
+            <div className="location-map-wrap">
+              <iframe
+                title="BayShield Pest & Wildlife Tampa, FL service area map"
+                src="https://www.google.com/maps?q=Tampa,+FL&z=10&output=embed"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+            <div className="location-card-body">
+              <div className="location-card-head">
+                <div>
+                  <strong>BayShield Tampa Bay Hub</strong>
+                  <span className="location-hours"><Clock size={13} /> Mon–Sat · 7:00 AM – 7:00 PM · Same-day dispatch</span>
+                </div>
+                <a
+                  className="location-map-link"
+                  href="https://maps.google.com/?q=Tampa,+FL"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open map <ExternalLink size={13} />
+                </a>
+              </div>
+              <div className="location-chips" aria-label="Cities we serve">
+                {SERVICE_AREAS.map((city) => <span key={city}><MapPin size={11} /> {city}</span>)}
+              </div>
+            </div>
+          </div>
+
+          <div className="contact-reassurance"><ShieldCheck size={21} /><span><strong>Start with a free inspection.</strong><br />No pressure and no obligation.</span></div>
+        </div>
         <LeadForm expanded id="contact-form" />
       </div>
     </section>
